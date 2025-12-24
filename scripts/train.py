@@ -40,13 +40,15 @@ train_ds = ModaNetDataset(
     target_transform=target_transform
 )
 
-train_loader = DataLoader(train_ds, batch_size=4, shuffle=True, drop_last=True)
+train_loader = DataLoader(train_ds, batch_size=512, shuffle=True, drop_last=True, num_workers=24, pin_memory=True)
 
 model = deeplabv3_resnet50(num_classes=NUM_CLASSES)
 model.to(DEVICE)
 
 optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
 criterion = torch.nn.CrossEntropyLoss()
+
+scaler = torch.cuda.amp.GradScaler(enabled=(DEVICE == "cuda"))
 
 model.train()
 for epoch in range(20):
@@ -56,12 +58,15 @@ for epoch in range(20):
         images = images.to(DEVICE)
         masks = masks.long().to(DEVICE)
 
-        outputs = model(images)["out"]
-        loss = criterion(outputs, masks)
-
         optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
+        
+        with torch.cuda.amp.autocast(enabled=(DEVICE == "cuda")):
+            outputs = model(images)["out"]
+            loss = criterion(outputs, masks)
+
+        scaler.scale(loss).backward()
+        scaler.step(optimizer)
+        scaler.update()
 
         total_loss += loss.item()
         train_loader_tqdm.set_postfix(loss=loss.item())

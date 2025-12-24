@@ -66,6 +66,20 @@ def main():
     # We assume 'images/' contains the actual .jpg files.
     
     # Verify annotations exist
+    # Download annotations if missing
+    if not os.path.exists(ANNOTATIONS_PATH):
+        print(f"Annotations not found at {ANNOTATIONS_PATH}. Downloading...")
+        # Use media.githubusercontent.com to get the actual file (not LFS pointer)
+        ann_url = "https://media.githubusercontent.com/media/eBay/modanet/master/modanet2018_instances_train.json"
+        
+        # Determine relative path for wget output
+        ann_dir = os.path.dirname(ANNOTATIONS_PATH)
+        if not os.path.exists(ann_dir):
+            os.makedirs(ann_dir)
+            
+        import subprocess
+        subprocess.check_call(["wget", "-O", ANNOTATIONS_PATH, ann_url])
+
     if not os.path.exists(ANNOTATIONS_PATH):
         raise FileNotFoundError(f"Annotations file not found at {ANNOTATIONS_PATH}")
 

@@ -1,0 +1,7 @@
+images/
+masks/
+annotations/
+__pycache__/
+*.pyc
+.git/
+.DS_Store
